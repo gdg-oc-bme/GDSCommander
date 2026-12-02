@@ -1,5 +1,6 @@
 import sqlite3
 import os
+import re
 
 # Docker sets DB_PATH to a mounted volume so the data survives redeploys
 DB_PATH = os.getenv("DB_PATH", "gdscommander.db")
@@ -57,6 +58,23 @@ def init_db():
             first_asked_at TEXT DEFAULT CURRENT_TIMESTAMP
         )
     ''')
+    # the notes /ask can answer from, embedding is float32 bytes (null if embedding failed)
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS kb_chunks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            path TEXT,
+            heading TEXT,
+            anchor TEXT,
+            url TEXT,
+            text TEXT,
+            embed_text TEXT,
+            expires TEXT,
+            hash TEXT,
+            embedding BLOB
+        )
+    ''')
+    # keyword search over the same chunks, rebuilt after every sync
+    cursor.execute("CREATE VIRTUAL TABLE IF NOT EXISTS kb_fts USING fts5(heading, text, chunk_id UNINDEXED, tokenize='porter unicode61')")
     conn.commit()
     conn.close()
 
@@ -136,6 +154,61 @@ def first_ask(user_id):
     conn.commit()
     conn.close()
     return first
+
+KB_COLUMNS = "id, path, heading, anchor, url, text, embed_text, expires, hash, embedding"
+STOPWORDS = {"the", "and", "for", "are", "but", "not", "you", "can", "how", "what", "who", "when", "where", "why", "does",
+             "did", "has", "have", "had", "was", "were", "will", "with", "about", "from", "that", "this", "there", "their",
+             "they", "them", "its", "our", "your", "any", "all", "get", "got", "tell", "please", "would", "could", "should"}
+
+def kb_embeddings_by_hash():
+    conn = sqlite3.connect(DB_PATH)
+    rows = conn.execute("SELECT hash, embedding FROM kb_chunks WHERE embedding IS NOT NULL").fetchall()
+    conn.close()
+    return dict(rows)
+
+def kb_replace(chunks_rows, version):
+    # swaps the whole index in one transaction, rows are (path, heading, anchor, url, text, embed_text, expires, hash, embedding)
+    # version None means the embedding failed, so the next sync tries again
+    conn = sqlite3.connect(DB_PATH)
+    with conn:
+        conn.execute("DELETE FROM kb_chunks")
+        conn.execute("DELETE FROM kb_fts")
+        conn.executemany(
+            "INSERT INTO kb_chunks (path, heading, anchor, url, text, embed_text, expires, hash, embedding) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            chunks_rows)
+        conn.execute("INSERT INTO kb_fts (heading, text, chunk_id) SELECT heading, text, id FROM kb_chunks")
+        if version is not None:
+            conn.execute("INSERT OR REPLACE INTO bot_config (key, value) VALUES ('kb_version', ?)", (version,))
+    conn.close()
+
+def kb_load():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    rows = conn.execute(f"SELECT {KB_COLUMNS} FROM kb_chunks ORDER BY id").fetchall()
+    conn.close()
+    return rows
+
+def kb_version():
+    conn = sqlite3.connect(DB_PATH)
+    row = conn.execute("SELECT value FROM bot_config WHERE key = 'kb_version'").fetchone()
+    conn.close()
+    return row[0] if row else None
+
+def kb_search_fts(query_terms, limit):
+    # query_terms is the question, only words get through so nobody can write fts syntax
+    words = [word for word in re.findall(r"\w+", query_terms.lower()) if len(word) >= 3 and word not in STOPWORDS]
+    if not words:
+        return []
+    match = " OR ".join('"' + word + '"' for word in dict.fromkeys(words))
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        # bm25 is lower for better matches
+        return conn.execute("SELECT chunk_id, bm25(kb_fts) FROM kb_fts WHERE kb_fts MATCH ? ORDER BY bm25(kb_fts) LIMIT ?",
+                            (match, limit)).fetchall()
+    except sqlite3.OperationalError:
+        return []
+    finally:
+        conn.close()
 
 def list_user_mappings():
     """Returns all current mappings for validation logs."""
