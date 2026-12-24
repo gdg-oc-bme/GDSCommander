@@ -29,35 +29,14 @@ last_asked = {}  # user id -> when they last asked
 CITATION = re.compile(r"\s*\[(\d+(?:\s*,\s*\d+)*)\]")  # [2] or [1, 3]
 
 
-def cited_numbers(text):
-    return [int(number) for group in CITATION.findall(text) for number in group.split(",")]
-
-
 def clean_answer(text):
     # None if gemini said the notes don't cover it, otherwise the text without the [n] markers
-    # (the footer links the sources, bare numbers would point at nothing)
+    # (no sources are shown, bare numbers would point at nothing)
     if NO_ANSWER in text:
         text = text.replace(NO_ANSWER, "").strip()
         if len(text) < 60:  # just the sentinel, maybe with a "sorry"
             return None
     return CITATION.sub("", text).strip() or None
-
-
-def sources_footer(text, chunks, room):
-    # only the notes the answer cites ([2] and so on), or all of them if it cites none
-    cited = cited_numbers(text)
-    used = [chunks[number - 1] for number in dict.fromkeys(cited) if 1 <= number <= len(chunks)] or chunks
-    links = {}  # url -> link, drops repeats and keeps the order
-    for chunk in used:
-        label = " › ".join(part for part in (chunk.source, chunk.heading.split(" › ")[-1]) if part)
-        links.setdefault(chunk.url, f"[{label.replace('[', '').replace(']', '')}](<{chunk.url}>)")
-    links = list(links.values())
-    while links:
-        footer = "\n-# sources: " + " · ".join(links)
-        if len(footer) <= room:
-            return footer
-        links.pop()  # too long for discord, drop links from the end
-    return ""
 
 
 async def build_reply(question):
@@ -77,9 +56,7 @@ async def build_reply(question):
     shown = clean_answer(text)
     if shown is None:
         return header + UNKNOWN
-    # discord caps messages at 2000 characters
-    footer = sources_footer(text, chunks, 2000 - len(header) - min(len(shown), 1500))  # a very long answer gets cut instead
-    return header + shown[:2000 - len(header) - len(footer)] + footer
+    return header + shown[:2000 - len(header)]  # discord caps messages at 2000 characters
 
 
 @bot.tree.command(name="ask", description="Ask the bot something!")
