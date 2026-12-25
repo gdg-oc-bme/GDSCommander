@@ -1,3 +1,5 @@
+from os import getenv
+
 # Superthread Configuration & ID Mapping
 TEAM_ID = "t3SJYXJN"
 PROJECT_ID = "2"
@@ -41,6 +43,35 @@ MEETING_REMINDER_MIN_GAP = 1  # hours, a reminder right after the announcement i
 # weekly activity log reminder, sundays at noon budapest time
 LOG_REMINDER_CHANNEL_ID = 881622839537569813
 LOG_REMINDER_ROLE = "Tech Team"
+
+# /ask, gemini free tier for now
+ASK_MODEL = "gemini-3.5-flash-lite"
+ASK_CATEGORY_IDS = [
+    1081183179400032307,  # bot testing, only here while we try it out
+]
+ASK_COOLDOWN = 30  # seconds between questions per person, the free quota runs out fast lol
+
+# /ask knowledge base, the notes live in knowledge/ in this repo (see knowledge/README.md)
+KB_REPO = "gdg-oc-bme/GDSCommander"
+KB_BRANCH = "main"
+KB_PATH = "knowledge"
+KB_SYNC_MINUTES = 30
+EMBED_MODEL = "gemini-embedding-001"
+EMBED_DIM = 768
+ASK_TOP_K = 5  # how many notes go to gemini
+ASK_MIN_SCORE = 0.6  # cosine similarity, tune with ai/eval.py
+KB_ADMIN_ROLE = "Core Team"  # can use /kb-status and /kb-sync
+
+
+# these read the env when called, so it doesn't matter if .env got loaded before or after this file
+def kb_source():
+    # "github" in prod, "local" reads ./knowledge from disk
+    return getenv("KB_SOURCE") or ("github" if getenv("ENV") == "PROD" else "local")
+
+
+def kb_branch():
+    return getenv("KB_BRANCH") or KB_BRANCH
+
 
 def get_column_id(board_id, column_name):
     """Helper to find the specific API ID for a column name on a board."""
