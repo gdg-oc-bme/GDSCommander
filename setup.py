@@ -22,11 +22,11 @@ def main():
     
     # We import ALL command modules to trigger their decorators
     logger.info("Importing Commands...")
-    from commands import help, teams, join, about, socials, createRole, techTrivia, event, superthread, meeting, ask
+    from commands import help, teams, join, about, socials, createRole, techTrivia, event, superthread, meeting, ask, kb
     
     # We import Events
     import events
-    from events import welcomemessage, nameChange, logReminder
+    from events import welcomemessage, nameChange, logReminder, kbSync
     
     logger.info("Initializing Database...")
     from database import init_db, list_user_mappings

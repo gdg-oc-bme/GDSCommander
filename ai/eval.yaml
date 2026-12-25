@@ -1,0 +1,20 @@
+# questions for ai/eval.py, "expect" is the note the answer should come from, null means /ask should say it doesn't know
+questions:
+  - {q: "Is the club officially affiliated with Google?", expect: club/overview-and-faq.md}
+  - {q: "Can non-BME students join?", expect: club/overview-and-faq.md}
+  - {q: "Can a core team member be in more than one team?", expect: club/overview-and-faq.md}
+  - {q: "How many hours a week do core team members have to put in?", expect: club/overview-and-faq.md}
+  - {q: "Which platforms does the club use to communicate?", expect: club/overview-and-faq.md}
+  - {q: "How do attendance certificates work?", expect: club/overview-and-faq.md}
+  - {q: "What was the club called before GDG on Campus?", expect: club/overview-and-faq.md}
+  - {q: "What is the hex code of Google Blue in the club palette?", expect: club/overview-and-faq.md}
+  - {q: "What is the VIK AI chatbot?", expect: tech/projects.md}
+  - {q: "What tech stack does the club website use?", expect: tech/projects.md}
+  - {q: "What is Flarelytics?", expect: tech/projects.md}
+  - {q: "How do I propose a new technical project?", expect: tech/projects.md}
+  - {q: "What does the CV ATS checker do?", expect: tech/projects.md}
+  - {q: "What's the weather like in Budapest tomorrow?", expect: null}
+  - {q: "Who is the prime minister of Hungary?", expect: null}
+  - {q: "Write me a poem about my cat", expect: null}
+  - {q: "How do I cook goulash?", expect: null}
+  - {q: "What is the capital of Australia?", expect: null}
