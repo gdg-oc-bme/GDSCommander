@@ -41,6 +41,7 @@ MEETING_REMINDER_HOURS = [12, 1]  # hours before the meeting, if 12 is too soon 
 MEETING_REMINDER_MIN_GAP = 1  # hours, a reminder right after the announcement is pointless
 
 # weekly activity log reminder, sundays at noon budapest time
+LOG_REMINDER_ACTIVE = False  # False turns the weekly reminder off
 LOG_REMINDER_CHANNEL_ID = 881622839537569813
 LOG_REMINDER_ROLE = "Tech Team"
 
