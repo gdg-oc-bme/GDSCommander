@@ -5,7 +5,8 @@ from zoneinfo import ZoneInfo
 import discord
 from discord.ext import tasks
 from setup import bot
-from config import LOG_REMINDER_CHANNEL_ID, LOG_REMINDER_ROLE, MEETING_TIMEZONE
+from config import LOG_REMINDER_CHANNEL_ID, LOG_REMINDER_ROLE, MEETING_TIMEZONE, LOG_REMINDER_ACTIVE
+
 
 logger = logging.getLogger("GDSCommander.logReminder")
 
@@ -26,6 +27,9 @@ Please don't forget to fill it in before the deadline. Thanks for your cooperati
 
 @tasks.loop(time=time(12, 0, tzinfo=TZ))
 async def send_log_reminder():
+    if not LOG_REMINDER_ACTIVE: #find this in config.py, set to True to enable the weekly reminder
+        logger.info("Weekly log reminder is turned off, skipping")
+        return
     # runs every day at noon, only sundays count
     now = datetime.now(TZ)
     if now.weekday() != 6:
